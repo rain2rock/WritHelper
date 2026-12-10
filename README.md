@@ -27,9 +27,17 @@ WritHelper can use cached prices from Auctionator, TradeSkillMaster, and Auction
 
 Completed writs are based on what the game reports for this character. Quest coverage and completion checks depend on the data available to the client and may be incomplete. WritHelper does not make purchases.
 
+### Waylaid Crates
+
+Open **Crates** at the Auction House and click **Scan auction house**. Each row buys one empty crate and a full bundle of one accepted item. The first priced row is the cheapest complete purchase in the displayed scan. The remaining pairs follow in ascending order. A dash means one side of the purchase is unavailable or has insufficient stock. Search by crate name, material name or item ID. Click either name to search the auction.
+
+The detailed scan prices commodities across available price tiers. For indivisible auctions it compares combinations of whole lots, including any excess you must buy. Bag contents do not reduce the total. The browse-only fallback labels totals as estimates. The panel shows the scan time and the faction hand-in NPC.
+
 ### Data
 
 Journeyman, Expert and Artisan writs award 175, 225 and 300 reputation respectively. Reopen your profession windows after updating to refresh crafting costs.
+
+The crate catalog has 30 crates and 96 alternative bundles. Artisan Favor is marked as an estimate. The turn-in database includes approximate community coordinates for 140 writs. Questie and the game map can supply more destinations. Reagent lists use the client schematic or the recorded profession window. Sources include [client recipe spell IDs](https://github.com/ExcEssIv3/profit), [turn-ins](https://github.com/AidVir/wow-forever-favor/blob/main/data/writ-turnins.json) and [crate bundles](https://github.com/AidVir/wow-forever-favor/blob/main/data/crates.js).
 
 The database contains 150 writ-to-item mappings. It draws on [WoW Forever Market Tools](https://github.com/AidVir/wow-forever-favor), with some entries checked against [Icy Veins](https://db.icy-veins.com/wow-forever/). Some entries remain unverified, and sources disagree on faction assignments for individual writs.
 
@@ -64,7 +72,15 @@ WritHelper Forever помогает выбрать самые выгодные �
 
 Аддон отмечает задания, которые игра считает сданными этим персонажем. Проверка и охват базы заданий зависят от данных клиента и могут быть неполными. Покупки аддон не совершает.
 
+### Перехваченные ящики
+
+У аукциониста откройте **Ящики** и нажмите **Сканировать аукцион**. Каждая строка — покупка одного пустого ящика и полного комплекта одного подходящего предмета. Сверху самая дешёвая доступная пара, дальше остальные по возрастанию полной цены. Прочерк означает, что для одной из покупок отсутствует цена или нужное количество. Искать можно по названию ящика, наполнителя или ID. Нажатие на название запускает поиск на аукционе.
+
+Для товаров, продаваемых поштучно, учитываются доступные количества на каждой цене. Для неделимых лотов сравниваются комбинации целых стаков. Содержимое сумок не уменьшает цену покупки. При обзорном поиске суммы отмечаются как приблизительные. Во вкладке видны время сканирования и получатель вашей фракции.
+
 ### Данные
+
+В справочнике 30 ящиков, 96 вариантов наполнения и приблизительные координаты сдачи для 140 заказов. Награды ящиков ранга Artisan отмечены как оценка. Состав рецепта читается из клиента или из сохранённого окна профессии.
 
 За три ранга заказов начисляется 175, 225 и 300 репутации соответственно. После обновления откройте окна профессий, чтобы обновить расчёт стоимости изготовления.
 

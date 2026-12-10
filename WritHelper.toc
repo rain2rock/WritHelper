@@ -1,10 +1,15 @@
 ## Interface: 16001
 ## Title: WritHelper Forever
-## Notes: Сравнение заданий мастера и стоимости вещей для WoW Forever
-## Version: 0.20.0
+## Notes: Заказы, ящики снабжения и цены аукциона в WoW Forever
+## Version: 0.21.0
 ## SavedVariablesPerCharacter: WritHelperDB
 ## OptionalDeps: Auctionator, TradeSkillMaster, Auc-Advanced, QuestieDB, Questie
 Localization.lua
 Data.lua
 Professions.lua
+CrateData.lua
+TurnIns.lua
+RecipeSpells.lua
+Crates.lua
+CrateScan.lua
 WritHelper.lua

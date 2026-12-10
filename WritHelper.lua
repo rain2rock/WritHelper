@@ -1,5 +1,5 @@
 local ADDON = 'WritHelper'
-local VERSION = '0.20.0'
+local VERSION = '0.21.0'
 local L = WritHelperTranslate
 local data = WritHelperData or {}
 local frame, output, status, progressFrame, auctionButton, windowBar, windowPercent, scanInfoButton, resultsScroll, stopButton
@@ -32,6 +32,12 @@ end
 local function itemCount(id)
   local get = C_Item and C_Item.GetItemCount or GetItemCount
   return get and (get(id, false) or 0) or 0
+end
+local cratePanel
+local crateIDs = {}
+for _,crate in ipairs(WritHelperCrates) do
+  crateIDs[crate.id] = true
+  for _,bundle in ipairs(crate.bundles) do crateIDs[bundle[1]] = true end
 end
 local bankOpen=false
 local function cachedBankCount(id)
@@ -142,12 +148,42 @@ local function saveRecipe(product,recipe)
   WritHelperDB.recipes[product]=recipe
   return true
 end
+local function schematicIngredients(schematic)
+  local ingredients,valid={},true
+  for _,slot in ipairs(schematic.reagentSlotSchematics or {}) do
+    local isRequired=slot.required
+    if isRequired==nil and Enum and Enum.CraftingReagentType then isRequired=slot.reagentType==Enum.CraftingReagentType.Basic end
+    if isRequired==nil then isRequired=true end
+    if isRequired then
+      local choices=slot.reagents or {}
+      local reagent=#choices==1 and choices[1] or nil
+      local count=tonumber(slot.quantityRequired)
+      if not reagent or not reagent.itemID or not count or count<=0 then valid=false
+      else ingredients[#ingredients+1]={id=reagent.itemID,count=count} end
+    end
+  end
+  if valid and #ingredients>0 then return ingredients end
+end
+local function referenceRecipe(product)
+  local api = C_TradeSkillUI
+  if not api or not api.GetRecipeSchematic then return end
+  for _,spell in ipairs(WritHelperRecipeSpells[product] or {}) do
+    local ok, schematic = pcall(api.GetRecipeSchematic, spell, false)
+    if ok and type(schematic)=='table' and schematic.outputItemID==product then
+      local reagents = schematicIngredients(schematic)
+      if reagents then
+        return {makes=math.max(1,tonumber(schematic.quantityMin) or 1),reagents=reagents}
+      end
+    end
+  end
+end
 local function captureModernTradeskill()
   local api=C_TradeSkillUI
   if not api or not api.GetAllRecipeIDs or not api.GetRecipeInfo or not api.GetRecipeSchematic then return false end
   local ids=api.GetAllRecipeIDs()
   if type(ids)~='table' or #ids==0 then return false end
   local relevant={}
+  for product in pairs(WritHelperRecipeSpells) do relevant[product]=true end
   for _,entry in ipairs(data) do relevant[entry.item]=true end
   local changed, unsupported=0,0
   for _,recipeID in ipairs(ids) do
@@ -155,20 +191,8 @@ local function captureModernTradeskill()
     if info and info.learned then
       local ok,schematic=pcall(api.GetRecipeSchematic,recipeID,false)
       if ok and type(schematic)=='table' and schematic.outputItemID and relevant[schematic.outputItemID] then
-        local ingredients,valid={},true
-        for _,slot in ipairs(schematic.reagentSlotSchematics or {}) do
-          local isRequired=slot.required
-          if isRequired==nil and Enum and Enum.CraftingReagentType then isRequired=slot.reagentType==Enum.CraftingReagentType.Basic end
-          if isRequired==nil then isRequired=true end
-          if isRequired then
-            local choices=slot.reagents or {}
-            local reagent=#choices==1 and choices[1] or nil
-            local count=tonumber(slot.quantityRequired)
-            if not reagent or not reagent.itemID or not count or count<=0 then valid=false
-            else ingredients[#ingredients+1]={id=reagent.itemID,count=count} end
-          end
-        end
-        if valid and #ingredients>0 then
+        local ingredients=schematicIngredients(schematic)
+        if ingredients then
           local profession=L('Профессия')
           if api.GetTradeSkillLineForRecipe then
             local success,_,name=pcall(api.GetTradeSkillLineForRecipe,recipeID)
@@ -276,6 +300,23 @@ local function buyCost(snapshot,id,required)
   local price,source=externalPrice(id)
   if price then return price*required,true,source end
   return nil,false
+end
+local function cratePurchaseCost(snapshot,id,need)
+  if not snapshot or not snapshot.crates then return nil end
+  local lots=snapshot.lots and snapshot.lots[id]
+  if not lots then return nil end
+  if snapshot.commodities and snapshot.commodities[id] then
+    -- Divisible commodities are bought across successive unit-price tiers.
+    local total=0
+    for _,lot in ipairs(lots) do
+      local take=math.min(need,lot[1])
+      total=total+take*lot[2]/lot[1]
+      need=need-take
+      if need==0 then return math.floor(total+0.5) end
+    end
+    return nil
+  end
+  return buyCost(snapshot,id,need)
 end
 local function availableCount(snapshot,id)
   if not snapshot or not snapshot.lots then return nil end
@@ -386,11 +427,6 @@ local function writQuestID(writ)
   if writ<264011 or writ>264160 then return nil end
   return writ==264011 and 94004 or writ-169800
 end
--- Wowhead guide and player reports, 2026-11-15: the coordinates are approximate.
-local reportedTurnins={
-  [264117]={1419,0.52,0.35,'npc:7363',"Kum'isha"}, [264153]={1419,0.52,0.35,'npc:7363',"Kum'isha"},
-  [264146]={1430,0.47,0.75,'npc:257743','Hastings'}, [264155]={1430,0.47,0.75,'npc:257743','Hastings'},
-}
 local function turninLocation(writ)
   local questID=writQuestID(writ)
   if not questID then return nil end
@@ -426,7 +462,11 @@ local function turninLocation(writ)
       end
     end
   end
-  if not mapID and reportedTurnins[writ] then local point=reportedTurnins[writ]; mapID,x,y,key,name,community=point[1],point[2],point[3],point[4],point[5],true end
+  local point = WritHelperTurnIns[writ]
+  if not mapID and point then
+    mapID,x,y,name,community = point[1],point[2],point[3],point[4],true
+    key = name
+  end
   if not mapID then return nil end
   local zone
   if C_Map and C_Map.GetMapInfo then local ok,info=pcall(C_Map.GetMapInfo,mapID); if ok and type(info)=='table' then zone=info.name end end
@@ -455,7 +495,7 @@ local function showTurninMap(writ)
   end)
   if not ok then msg(L('Не удалось открыть карту или поставить метку.')); return end
   if route then msg(L('Открыта следующая точка маршрута из игры; она может быть переходом, а не местом сдачи.')) end
-  if community then msg(L('Метка приблизительная: координаты сообщены игроками Wowhead.')) end
+  if community then msg(L('Метка приблизительная, по данным сообщества.')) end
 end
 local function locationOptions()
   local options={{key='all',name=L('Все локации')},{key='unknown',name=L('Локация неизвестна')}}
@@ -514,6 +554,7 @@ local function isWritCompleted(writ)
 end
 local function refresh()
   if not output then return end
+  if cratePanel and cratePanel:IsShown() then cratePanel:Refresh(); return end
   local snapshot=WritHelperDB.snapshot
   state.usedSources={}
   for _,card in ipairs(cards) do card:Hide() end
@@ -629,7 +670,7 @@ local shoppingRows={}
 local function shoppingEntries(entry)
   local buy={{id=entry.writ,count=1},{id=entry.item,count=entry.count}}
   local materials={}
-  local recipe=WritHelperDB.recipes[entry.item]
+  local recipe=WritHelperDB.recipes[entry.item] or referenceRecipe(entry.item)
   if recipe then
     local crafts=math.ceil(entry.count/(recipe.makes or 1))
     for _,reagent in ipairs(recipe.reagents) do materials[#materials+1]={id=reagent.id,count=reagent.count*crafts} end
@@ -744,6 +785,7 @@ showShoppingList=function(entry)
 end
 local function relevantItems()
   local ids={}
+  for id in pairs(crateIDs) do ids[id]=true end
   for _,e in ipairs(data) do
     ids[e.writ]=true; ids[e.item]=true
     local recipe=WritHelperDB.recipes[e.item]
@@ -754,7 +796,20 @@ end
 local function completeScan()
   local pending=state.pending
   logEvent(L('Завершение: ')..(pending.approximate and L('обычный поиск') or L('полный запрос'))..L(', обработано=')..state.total..L(', пропущено=')..pending.unknown)
-  WritHelperDB.snapshot={lots=pending.lots,quotes=pending.quotes,scanned=pending.scanned,count=state.total,unknown=pending.unknown,time=time(),updatedDuringRead=pending.updatedDuringRead,approximate=pending.approximate}
+  local commodities={}
+  if state.backend=='replicate' and not pending.approximate and C_AuctionHouse.GetItemKeyInfo and C_AuctionHouse.MakeItemKey then
+    for id in pairs(crateIDs) do
+      local lots=pending.lots[id]
+      if lots then
+        local info=C_AuctionHouse.GetItemKeyInfo(C_AuctionHouse.MakeItemKey(id))
+        if info and info.isCommodity then
+          commodities[id]=true
+          table.sort(lots,function(a,b) return a[2]/a[1]<b[2]/b[1] end)
+        end
+      end
+    end
+  end
+  WritHelperDB.snapshot={crates=true,commodities=commodities,lots=pending.lots,quotes=pending.quotes,scanned=pending.scanned,count=state.total,unknown=pending.unknown,time=time(),updatedDuringRead=pending.updatedDuringRead,approximate=pending.approximate}
   state.phase='idle'; state.current=state.total
   local note=pending.unknown>0 and (L('; не распознано ')..pending.unknown..L(' лотов')) or ''
   if pending.updatedDuringRead then note=note..L('; повторное обновление при чтении') end
@@ -779,7 +834,8 @@ local function processBatch(token)
     local quantity,price=tonumber(info[3]),tonumber(info[10])
     if not id or id==0 then
       state.pending.unknown=state.pending.unknown+1
-    elseif quantity and quantity>0 and price and price>0 then
+    elseif quantity and quantity>0 and price and price>0 and
+        not (crateIDs[id] and state.playerNames and (state.playerNames[info[14]] or state.playerNames[info[15]])) then
       local quotes=state.pending.quotes
       local unit=math.ceil(price/quantity)
       local quote=quotes[id]
@@ -869,6 +925,26 @@ local function startScan()
   if state.phase~='idle' then msg(L('Сканирование уже идёт. Дождитесь завершения.')) return end
   if not ((AuctionFrame and AuctionFrame:IsShown()) or (AuctionHouseFrame and AuctionHouseFrame:IsShown())) then fail(L('Откройте аукцион.')) return end
   if not C_Timer or not C_Timer.After then fail(L('В клиенте недоступен таймер сканирования.')) return end
+  if cratePanel and cratePanel:IsVisible() then
+    local token=(state.token or 0)+1
+    local function progress(done,total)
+      state.current=done; state.total=total
+      updateProgress(L('Сканирование ящиков')..' '..done..' / '..total)
+    end
+    local function complete(snapshot)
+      WritHelperDB.crateSnapshot=snapshot
+      state.phase='idle'
+      updateProgress(L('Сканирование ящиков завершено.'))
+      refresh()
+    end
+    if WritHelperStartCrateScan(crateIDs,function() return state.token==token and state.phase=='crates' end,progress,complete,fail) then
+      state.token=token; state.phase='crates'
+      local total=0
+      for _ in pairs(crateIDs) do total=total+1 end
+      progress(0,total)
+      return
+    end
+  end
   if WritHelperDB.scanMode=='standard' then startStandard(L('Обычное сканирование')); return end
   local modern=C_AuctionHouse and C_AuctionHouse.ReplicateItems and C_AuctionHouse.GetNumReplicateItems and C_AuctionHouse.GetReplicateItemInfo
   local legacy=CanSendAuctionQuery and QueryAuctionItems and GetNumAuctionItems and GetAuctionItemInfo
@@ -876,6 +952,12 @@ local function startScan()
   if not modern then
     local ok,_,canAll=pcall(CanSendAuctionQuery)
     if not ok or not canAll then startStandard(L('Полный запрос недоступен; переход к обычному')); return end
+  end
+  local name,realm=(UnitFullName or UnitName)('player')
+  state.playerNames={}
+  if name then
+    state.playerNames[name]=true
+    if realm then state.playerNames[name..'-'..realm]=true end
   end
   state.backend=modern and 'replicate' or 'legacy'
   state.token=(state.token or 0)+1
@@ -1013,6 +1095,7 @@ local function makeButton(parent,label,x,width,callback)
   local b=CreateFrame('Button',nil,parent,'UIPanelButtonTemplate')
   b:SetSize(width,25); b:SetPoint('TOPLEFT',x,-37); b:SetText(label)
   b:SetScript('OnClick',function(...) local ok,err=pcall(callback,...); if not ok then fail(L('Ошибка: ')..tostring(err)) end end)
+  return b
 end
 local function createUI()
   if frame then return end
@@ -1045,8 +1128,10 @@ local function createUI()
   stopButton=CreateFrame('Button',nil,frame,'UIPanelButtonTemplate')
   stopButton:SetSize(53,22); stopButton:SetPoint('TOPRIGHT',-18,-75); stopButton:SetText(L('Стоп'))
   stopButton:SetScript('OnClick',stopScan); stopButton:Hide()
+  local writPanel=CreateFrame('Frame',nil,frame)
+  writPanel:SetAllPoints(frame)
   local function dropdown(x,width,optionList,field,default,labelPrefix,y)
-    local button=CreateFrame('DropdownButton',nil,frame,'WowStyle1DropdownTemplate')
+    local button=CreateFrame('DropdownButton',nil,writPanel,'WowStyle1DropdownTemplate')
     button:SetSize(width,23); button:SetPoint('TOPLEFT',x,y or -74)
     local function options() return type(optionList)=='function' and optionList() or optionList end
     local function updateLabel()
@@ -1083,18 +1168,30 @@ local function createUI()
   dropdown(165,160,{{key='price',name=L('Общая цена')},{key='efficiency',name=L('Цена / репутация')}},'sortBy','price','')
   dropdown(330,185,{{key='all',name=L('Все профессии')},{key='alchemy',name=L('Алхимия')},{key='blacksmith',name=L('Кузнечное дело')},{key='engineering',name=L('Инженерное дело')},{key='leatherworking',name=L('Кожевничество')},{key='tailoring',name=L('Портняжное дело')}},'profFilter','all','')
   local locationFilter=dropdown(15,360,locationOptions,'locationFilter','all','',-103)
-  local hideCompleted=CreateFrame('CheckButton',nil,frame,'UICheckButtonTemplate')
+  local hideCompleted=CreateFrame('CheckButton',nil,writPanel,'UICheckButtonTemplate')
   hideCompleted:SetSize(22,22); hideCompleted:SetPoint('LEFT',locationFilter,'RIGHT',10,0); hideCompleted:SetChecked(WritHelperDB.hideCompleted~=false)
-  local hideLabel=frame:CreateFontString(nil,'OVERLAY','GameFontHighlightSmall'); hideLabel:SetPoint('LEFT',hideCompleted,'RIGHT',2,0); hideLabel:SetText(L('Не показывать выполненные'))
+  local hideLabel=writPanel:CreateFontString(nil,'OVERLAY','GameFontHighlightSmall'); hideLabel:SetPoint('LEFT',hideCompleted,'RIGHT',2,0); hideLabel:SetText(L('Не показывать выполненные'))
   hideCompleted:SetScript('OnClick',function(self)
     WritHelperDB.hideCompleted=self:GetChecked() and true or false
     refresh()
     if resultsScroll then if resultsScroll.UpdateScrollChildRect then resultsScroll:UpdateScrollChildRect() end; resultsScroll:SetVerticalScroll(0) end
   end)
   updateProgress(state.message,state.error)
-  local scroll=CreateFrame('ScrollFrame','WritHelperScroll',frame,'UIPanelScrollFrameTemplate'); resultsScroll=scroll; scroll:SetPoint('TOPLEFT',18,-137); scroll:SetPoint('BOTTOMRIGHT',-35,29)
+  local scroll=CreateFrame('ScrollFrame','WritHelperScroll',writPanel,'UIPanelScrollFrameTemplate'); resultsScroll=scroll; scroll:SetPoint('TOPLEFT',18,-137); scroll:SetPoint('BOTTOMRIGHT',-35,29)
   output=CreateFrame('Frame',nil,scroll); output:SetSize(720,430); scroll:SetScrollChild(output)
   resultHeader=textAt(output,'GameFontHighlightSmall',0,0,710)
+  cratePanel=WritHelperCreateCratePanel(frame,{name=itemName, recipe=function(id) return WritHelperDB.recipes[id] or referenceRecipe(id) end, cost=cratePurchaseCost, money=money, search=putSearch, ids=crateIDs})
+  local writTab, crateTab
+  local function selectTab(crates)
+    writPanel:SetShown(not crates)
+    cratePanel:SetShown(crates)
+    writTab:SetEnabled(crates)
+    crateTab:SetEnabled(not crates)
+    if not crates then refresh() end
+  end
+  writTab=makeButton(frame,L('Заказы'),510,115,function() selectTab(false) end)
+  crateTab=makeButton(frame,L('Ящики'),630,125,function() selectTab(true) end)
+  writTab:Disable()
   frame:Hide()
 end
 local function toggleUI()
@@ -1185,9 +1282,9 @@ local function initialize()
   WritHelperDB=WritHelperDB or {}; WritHelperDB.recipes=WritHelperDB.recipes or {}; WritHelperDB.log=WritHelperDB.log or {}
   local oldReward = { [75]=175, [125]=225, [200]=300 }
   WritHelperDB.repFilter = oldReward[WritHelperDB.repFilter] or WritHelperDB.repFilter
-  if WritHelperDB.recipeDataVersion ~= 1 then
+  if WritHelperDB.recipeDataVersion ~= 2 then
     WritHelperDB.recipes = {}
-    WritHelperDB.recipeDataVersion = 1
+    WritHelperDB.recipeDataVersion = 2
   end
   logEvent(L('Загружена версия ')..VERSION)
   SLASH_WRITHELPER1='/writ'; SlashCmdList.WRITHELPER=toggleUI
