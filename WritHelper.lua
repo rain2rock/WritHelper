@@ -1,5 +1,5 @@
 local ADDON = 'WritHelper'
-local VERSION = '0.19.2'
+local VERSION = '0.20.0'
 local L = WritHelperTranslate
 local data = WritHelperData or {}
 local frame, output, status, progressFrame, auctionButton, windowBar, windowPercent, scanInfoButton, resultsScroll, stopButton
@@ -504,7 +504,7 @@ local function getCard(index)
   cards[index]=card
   return card
 end
-local function completedToday(writ)
+local function isWritCompleted(writ)
   local questID=writQuestID(writ)
   if not questID then return false end
   local check=C_QuestLog and C_QuestLog.IsQuestFlaggedCompleted or IsQuestFlaggedCompleted
@@ -530,7 +530,7 @@ local function refresh()
       local selectedLocation=WritHelperDB.locationFilter or 'all'
       local location=selectedLocation~='all' and turninLocation(e.writ) or nil
       local locationMatches=selectedLocation=='all' or (selectedLocation=='unknown' and not location) or (location and ('map:'..location.mapID)==selectedLocation)
-      if writCost and profMatches and locationMatches and (WritHelperDB.hideCompleted==false or not completedToday(e.writ)) and (not WritHelperDB.repFilter or WritHelperDB.repFilter==0 or e.rep==WritHelperDB.repFilter) then
+      if writCost and profMatches and locationMatches and (WritHelperDB.hideCompleted==false or not isWritCompleted(e.writ)) and (not WritHelperDB.repFilter or WritHelperDB.repFilter==0 or e.rep==WritHelperDB.repFilter) then
         local itemCost,itemEstimated,itemSource=buyCost(snapshot,e.item,e.count)
         local craft,detail,craftEstimated,materials,craftSources=craftInfo(snapshot,e.item,e.count)
         local best,bestEstimated=itemCost,itemEstimated
@@ -570,11 +570,11 @@ local function refresh()
     card.entry=e; card.writID=e.writ; card.itemID=e.item
     local showMaterials=WritHelperDB.showMaterials~=false and row.materials~=nil
     local materialCount=showMaterials and #row.materials or 0
-    local completed=completedToday(e.writ)
+    local completed=isWritCompleted(e.writ)
     local completedOffset=completed and 19 or 0
     local height=109+materialCount*19+completedOffset
     card:SetHeight(height); card.accent:SetHeight(height)
-    card.completed:SetText(completed and L('|cffff5555Сегодня уже выполнено — повторно сдать нельзя.|r') or '')
+    card.completed:SetText(completed and L('|cffff5555Заказ уже выполнен — повторно сдать нельзя.|r') or '')
     card:ClearAllPoints(); card:SetPoint('TOPLEFT',0,-offset)
     offset=offset+height+8
     for _,line in ipairs(card.materialLines) do line:Hide() end
@@ -602,6 +602,8 @@ local function refresh()
     card.itemPrice:SetText((row.itemCost and money(row.itemCost) or L('не найдено / недостаточно'))..'  •  '..availability(snapshot,e.item))
     local info=C_Item and C_Item.GetItemInfo or GetItemInfo
     local required=info and select(5,info(e.writ))
+    local minimumLevel = ({ [225]=20, [300]=35 })[e.rep] or 0
+    required = math.max(tonumber(required) or 0, minimumLevel)
     local playerLevel=UnitLevel and UnitLevel('player')
     if type(required)=='number' and required>0 and type(playerLevel)=='number' and playerLevel<required then
       card.levelWarning:SetText(L('|cffff5555Внимание: использовать заказ можно с ')..required..L(' уровня; у вас ')..playerLevel..'.|r')
@@ -1077,7 +1079,7 @@ local function createUI()
     updateLabel()
     return button
   end
-  dropdown(15,145,{{key=0,name=L('Все')},{key=75,name='75'},{key=125,name='125'},{key=200,name='200'}},'repFilter',0,L('Реп.: '))
+  dropdown(15,145,{{key=0,name=L('Все')},{key=175,name='175'},{key=225,name='225'},{key=300,name='300'}},'repFilter',0,L('Реп.: '))
   dropdown(165,160,{{key='price',name=L('Общая цена')},{key='efficiency',name=L('Цена / репутация')}},'sortBy','price','')
   dropdown(330,185,{{key='all',name=L('Все профессии')},{key='alchemy',name=L('Алхимия')},{key='blacksmith',name=L('Кузнечное дело')},{key='engineering',name=L('Инженерное дело')},{key='leatherworking',name=L('Кожевничество')},{key='tailoring',name=L('Портняжное дело')}},'profFilter','all','')
   local locationFilter=dropdown(15,360,locationOptions,'locationFilter','all','',-103)
@@ -1181,6 +1183,12 @@ local function initialize()
   if initialized then return end
   initialized=true
   WritHelperDB=WritHelperDB or {}; WritHelperDB.recipes=WritHelperDB.recipes or {}; WritHelperDB.log=WritHelperDB.log or {}
+  local oldReward = { [75]=175, [125]=225, [200]=300 }
+  WritHelperDB.repFilter = oldReward[WritHelperDB.repFilter] or WritHelperDB.repFilter
+  if WritHelperDB.recipeDataVersion ~= 1 then
+    WritHelperDB.recipes = {}
+    WritHelperDB.recipeDataVersion = 1
+  end
   logEvent(L('Загружена версия ')..VERSION)
   SLASH_WRITHELPER1='/writ'; SlashCmdList.WRITHELPER=toggleUI
   local ok,err=pcall(createMinimapButton)

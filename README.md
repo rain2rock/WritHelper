@@ -4,7 +4,7 @@
 
 ## English
 
-WritHelper Forever helps you find the cheapest Craftsman’s Writs to complete in World of Warcraft: Forever. These daily quests earn reputation with your side’s trade faction:
+WritHelper Forever helps you find the cheapest Craftsman’s Writs to complete in World of Warcraft: Forever. These one-time quests earn reputation with your side’s trade faction:
 
 - **Alliance** — Azeroth Commerce Authority
 - **Horde** — Durotar Supply and Logistics
@@ -21,13 +21,15 @@ The interface is available in English, Russian, and Simplified Chinese. It uses 
 
 1. Open your profession window so the add-on can record known recipes. Open your bank to record the materials stored there.
 2. Open the Auction House and click **Scan auction house**. If a full scan is unavailable, WritHelper can fall back to a standard search.
-3. Filter by profession, reputation reward, or turn-in location. You can hide writs completed today, sort by total cost or cost per reputation point, and open a shopping list for the selected writ.
+3. Filter by profession, reputation reward, or turn-in location. You can hide completed writs, sort by total cost or cost per reputation point, and open a shopping list for the selected writ.
 
 WritHelper can use cached prices from Auctionator, TradeSkillMaster, and Auctioneer when available. Cached prices and market estimates cannot confirm current availability. Scan results can also go out of date. Crafting estimates treat materials you already own as having zero purchase cost. Buying materials may require buying whole stacks.
 
-Completed writs are based on what the game reports since the daily reset. Quest coverage and completion checks depend on the data available to the client and may be incomplete. WritHelper does not make purchases.
+Completed writs are based on what the game reports for this character. Quest coverage and completion checks depend on the data available to the client and may be incomplete. WritHelper does not make purchases.
 
 ### Data
+
+Journeyman, Expert and Artisan writs award 175, 225 and 300 reputation respectively. Reopen your profession windows after updating to refresh crafting costs.
 
 The database contains 150 writ-to-item mappings. It draws on [WoW Forever Market Tools](https://github.com/AidVir/wow-forever-favor), with some entries checked against [Icy Veins](https://db.icy-veins.com/wow-forever/). Some entries remain unverified, and sources disagree on faction assignments for individual writs.
 
@@ -39,7 +41,7 @@ Only free personal, non-commercial use of the unmodified add-on is permitted. Se
 
 ## Русский
 
-WritHelper Forever помогает выбрать самые выгодные заказы мастера в World of Warcraft: Forever. Эти ежедневные задания дают репутацию с торговой фракцией вашей стороны:
+WritHelper Forever помогает выбрать самые выгодные заказы мастера в World of Warcraft: Forever. Эти одноразовые задания дают репутацию с торговой фракцией вашей стороны:
 
 - **Альянс** — Azeroth Commerce Authority
 - **Орда** — Durotar Supply and Logistics
@@ -60,9 +62,11 @@ WritHelper Forever помогает выбрать самые выгодные �
 
 Аддон может использовать сохранённые цены Auctionator, TradeSkillMaster и Auctioneer, если они установлены и предоставляют данные. Внешние цены и рыночные оценки не подтверждают наличие товара. Собственные данные сканирования также могут устареть. При сравнении изготовления уже имеющиеся материалы считаются бесплатными, а закупка может включать целые стопки.
 
-Аддон отмечает задания, которые игра считает сданными после дневного сброса. Проверка и охват базы заданий зависят от данных клиента и могут быть неполными. Покупки аддон не совершает.
+Аддон отмечает задания, которые игра считает сданными этим персонажем. Проверка и охват базы заданий зависят от данных клиента и могут быть неполными. Покупки аддон не совершает.
 
 ### Данные
+
+За три ранга заказов начисляется 175, 225 и 300 репутации соответственно. После обновления откройте окна профессий, чтобы обновить расчёт стоимости изготовления.
 
 В базе содержится 150 сопоставлений заказов и предметов. Источники: [WoW Forever Market Tools](https://github.com/AidVir/wow-forever-favor) и проверка отдельных данных по [Icy Veins](https://db.icy-veins.com/wow-forever/). Не все записи независимо подтверждены. Сведения о принадлежности отдельных заказов к фракциям расходятся между источниками.
 

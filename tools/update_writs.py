@@ -26,7 +26,7 @@ ITEM_URL = 'https://db.icy-veins.com/wow-forever/items/{}'
 ROW = re.compile(r'\[(\d{6}),\s*(AL|BS|EN|LW|TA),\s*([JEA]),\s*(\d+),\s*(\d+),\s*(\d+)(?:,\s*"(Alliance|Horde)")?\]')
 LOCAL = re.compile(r'\{writ=(\d+),\s*item=(\d+),\s*count=(\d+),\s*rep=(\d+)\}')
 PROF = {'AL':'alchemy','BS':'blacksmith','EN':'engineering','LW':'leatherworking','TA':'tailoring'}
-REP = {'J':75,'E':125,'A':200}
+REP = {'J':175,'E':225,'A':300}
 
 class TextExtractor(html.parser.HTMLParser):
     def __init__(self):

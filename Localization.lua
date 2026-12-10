@@ -58,7 +58,7 @@ local translations = {
   ["Auctioneer (рыночная)"] = {en="Auctioneer (market)", zh="Auctioneer（市场价）"},
   ["TSM (рыночная)"] = {en="TSM (market)", zh="TSM（市场价）"},
   ["|cffff5555Внимание: использовать заказ можно с "] = {en="|cffff5555Warning: requires level ", zh="|cffff5555注意：订单需要等级 "},
-  ["|cffff5555Сегодня уже выполнено — повторно сдать нельзя.|r"] = {en="|cffff5555Already completed today — cannot turn in again.|r", zh="|cffff5555今天已完成，无法再次交付。|r"},
+  ["|cffff5555Заказ уже выполнен — повторно сдать нельзя.|r"] = {en="|cffff5555Writ already completed — cannot turn in again.|r", zh="|cffff5555该委托已完成，无法再次交付。|r"},
   ["«Оценка» обозначает ориентировочную или сохранённую цену; наличие проверьте на аукционе."] = {en="Estimated prices may be old or approximate; check availability at the auction house.", zh="估算价格可能已过期，请在拍卖行确认库存。"},
   ["Алхимия"] = {en="Alchemy", zh="炼金术"},
   ["Аукцион не ответил на обычный поиск. Результаты не сохранены; попробуйте снова."] = {en="The auction house did not answer the standard search. Results were not saved; try again.", zh="拍卖行未响应普通搜索，结果未保存，请重试。"},
