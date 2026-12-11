@@ -103,9 +103,9 @@ function WritHelperCreateCratePanel(parent, api)
   function panel:Refresh()
     if not self:IsVisible() then return end
     local side=UnitFactionGroup('player')
-    local location=side=='Alliance' and L('Красногорье · Marcy Baker ≈ 9.6, 71.0')
-      or side=='Horde' and L('Степи · Dokimi ≈ 50.0, 29.3')
-    camp:SetText(location and (L('Сдача')..' · '..location) or '')
+    local location=side=='Alliance' and L('Красногорье, Marcy Baker (~9.6, 71.0)')
+      or side=='Horde' and L('Степи, Dokimi (~50.0, 29.3)')
+    camp:SetText(location and (L('Сдача')..': '..location) or '')
     local snapshot=WritHelperDB.snapshot
     local exact=WritHelperDB.crateSnapshot
     if exact and (not snapshot or not snapshot.crates or snapshot.approximate or exact.time>=snapshot.time) then snapshot=exact end
@@ -126,11 +126,11 @@ function WritHelperCreateCratePanel(parent, api)
         r.box.itemID=id; r.box.need=1; r.box.label:SetText(box)
         r.material.itemID=pair.item; r.material.need=pair.count
         r.material.label:SetText(mat..' × '..pair.count)
-        local estimate=(snapshot and snapshot.approximate) and '≈ ' or ''
+        local estimate=(snapshot and snapshot.approximate) and '~ ' or ''
         r.total:SetText(pair.total and ((priced==1 and '|cff55ee77' or '')..estimate..api.money(pair.total,13)..'|r') or '—')
         local function amount(value) return value and (estimate..api.money(value,11)) or '—' end
         r.detail:SetText(L('Ящик')..' '..amount(pair.cratePrice)..'   +   '..L('Комплект')..' '..amount(pair.materialPrice)
-          ..'     ·     '..(pair.crate.estimated and '≈' or '')..pair.crate.favor..' '..L('торг. обяз.')..'     ·     '..L('Ур.')..pair.crate.level)
+          ..'     '..(pair.crate.estimated and '~' or '')..pair.crate.favor..' '..L('торг. обяз.')..'     '..L('Ур.')..pair.crate.level)
         r:Show()
       end
     end

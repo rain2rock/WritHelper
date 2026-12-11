@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: WritHelper Forever
 ## Notes: Заказы, ящики снабжения и цены аукциона в WoW Forever
-## Version: 0.21.0
+## Version: 0.21.1
 ## SavedVariablesPerCharacter: WritHelperDB
 ## OptionalDeps: Auctionator, TradeSkillMaster, Auc-Advanced, QuestieDB, Questie
 Localization.lua

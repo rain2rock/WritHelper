@@ -1,5 +1,5 @@
 local ADDON = 'WritHelper'
-local VERSION = '0.21.0'
+local VERSION = '0.21.1'
 local L = WritHelperTranslate
 local data = WritHelperData or {}
 local frame, output, status, progressFrame, auctionButton, windowBar, windowPercent, scanInfoButton, resultsScroll, stopButton
